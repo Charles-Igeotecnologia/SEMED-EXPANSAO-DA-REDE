@@ -1320,6 +1320,7 @@ const CORD=['con','pac','loc','ti','amp','ppp'];
 const DENS=['#1d3a40','#55603f','#9a7a40','#d9913f','#ffa552'];
 const I=D.items;I.forEach(i=>i.c=CAT[i.CAT].c);
 const LOCN={unidade:'Unidade existente (SIGEAM)',bairro:'Aproximada · ponto do bairro',ddz:'Indicativa · DDZ'};
+const FAR=i=>i.ITEM===21;
 const nome=i=>(i.NOME_BASE||i.NOME).replace(/\bEF\b/g,'Ensino Fundamental');
 // afastamento de itens que caem no mesmo ponto (ex.: vários itens no mesmo bairro)
 {const g={};I.filter(i=>i.LAT).forEach(i=>{const k=i.LAT.toFixed(4)+','+i.LON.toFixed(4);(g[k]=g[k]||[]).push(i)});
@@ -1366,7 +1367,7 @@ I.filter(i=>i.LAT).forEach(i=>L.marker([i.LAT,i.LON],{icon:pin(i,true),title:'It
   .bindTooltip(`${i.ITEM} · ${nome(i)}`,{className:'tt',direction:'top',offset:[0,-12]}).bindPopup(popHtml(i),{maxWidth:280}));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){openItem(+b.dataset.open)}});
 let heroTouched=false;mh.on('dragstart',()=>heroTouched=true);mh.getContainer().querySelector('.leaflet-control-zoom').addEventListener('click',()=>heroTouched=true);
-const fitHero=()=>{mh.invalidateSize();if(heroTouched)return;const w=mh.getSize().x;const bb=L.latLngBounds(I.filter(i=>i.LAT&&i.LOC!=='ddz').map(i=>[i.LAT,i.LON]));mh.fitBounds(bb,{paddingTopLeft:[w>760?w*.48:30,w>760?40:60],paddingBottomRight:[40,30],maxZoom:13})};
+const fitHero=()=>{mh.invalidateSize();if(heroTouched)return;const w=mh.getSize().x;const bb=L.latLngBounds(I.filter(i=>i.LAT&&i.LOC!=='ddz'&&!FAR(i)).map(i=>[i.LAT,i.LON]));mh.fitBounds(bb,{paddingTopLeft:[w>760?w*.48:30,w>760?40:60],paddingBottomRight:[40,30],maxZoom:13})};
 fitHero();addEventListener('resize',()=>{if(!heroTouched)fitHero()});
 
 // ---------- números ----------
@@ -1457,12 +1458,12 @@ function visible(){const q=norm(sQ);return I.filter(i=>(sCat==='all'||i.CAT===sC
 function renderS(fit){const v=visible();
   document.getElementById('aList').innerHTML=v.map(i=>`<button class="aitem${i.LOC==='ddz'?' ind':''}" type="button" data-i="${i.ITEM}" aria-pressed="false"><span class="num" style="--c:${i.c}">${i.ITEM}</span><span><b>${esc(nome(i))}</b><span>${esc(i.BAIRRO_BASE||i.BAIRRO||i.DDZ||'Sem localização')} · ${esc(CAT[i.CAT].s)}</span></span></button>`).join('')||'<p class="empty">Nenhum item.</p>';
   if(!ms)return;sig.LY.port.clearLayers();v.forEach(i=>{if(MK[i.ITEM])MK[i.ITEM].addTo(sig.LY.port)});if(fit)fitPort()}
-function fitPort(){const pts=I.filter(i=>i.LAT&&i.LOC!=='ddz'&&MK[i.ITEM]&&sig.LY.port.hasLayer(MK[i.ITEM])).map(i=>[i.LAT,i.LON]);const b=pts.length?L.latLngBounds(pts):sig.LY.port.getBounds();if(b.isValid())ms.fitBounds(b,{padding:[50,50],maxZoom:14})}
+function fitPort(){const pts=I.filter(i=>i.LAT&&i.LOC!=='ddz'&&!FAR(i)&&MK[i.ITEM]&&sig.LY.port.hasLayer(MK[i.ITEM])).map(i=>[i.LAT,i.LON]);const b=pts.length?L.latLngBounds(pts):sig.LY.port.getBounds();if(b.isValid())ms.fitBounds(b,{padding:[50,50],maxZoom:14})}
 function pop(k,t,rows,extra=''){const f=document.getElementById('ficha');f.innerHTML=`<button class="x" type="button" aria-label="Fechar">×</button><div class="k">${esc(k)}</div><h3>${esc(t)}</h3><dl>${rows.filter(r=>r[1]!==''&&r[1]!=null&&r[1]!=='—').map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${extra}`;f.classList.add('on');f.querySelector('.x').onclick=()=>f.classList.remove('on')}
-function bairroPop(p,lac){pop('Bairro · '+(p.d||p.z||''),p.n,[['Crianças de 0 a 4 anos (2022)',nf(p.p)],['A mais de 1 km de EI',p.l!=null?nf(p.l)+(p.pc!=null?' ('+pct(p.pc)+')':''):''],['Posição no ranking de déficit',p.r?p.r+'º':''],['Ação de EI no plano',p.ei?'Sim':'Não']],lac?'<p class="bmsg">Bairro com pelo menos 450 crianças a mais de 1 km de uma unidade de EI e nenhuma ação de Educação Infantil no portfólio.</p>':'')}
+function bairroPop(p,lac){pop('Bairro · '+(p.d||p.z||''),p.n,[['Crianças de 0 a 4 anos (2022)',nf(p.p)],['A mais de 1 km de Educação Infantil',p.l!=null?nf(p.l)+(p.pc!=null?' ('+pct(p.pc)+')':''):''],['Posição no ranking de déficit',p.r?p.r+'º':''],['Ação de EI no plano',p.ei?'Sim':'Não']],lac?'<p class="bmsg">Bairro com pelo menos 450 crianças a mais de 1 km de uma unidade de EI e nenhuma ação de Educação Infantil no portfólio.</p>':'')}
 function itemPop(i){const r=[['Bloco',i.BLOCO.replace(/\bEF\b/,'Ensino Fundamental')],['Modalidade',i.MODALIDADE],['Etapa',{EI:'Educação Infantil',EF:'Ensino Fundamental',ADM:'Administrativo'}[i.ETAPA]],['SIGEAM',i.SIGEAM],['Tipo no cadastro',i.TIPO_BASE],['Bairro',i.BAIRRO_BASE||i.BAIRRO],['DDZ',i.DDZ],['Endereço',i.ENDERECO],['Posição no mapa',LOCN[i.LOC]||'Sem localização']];
-  if(i.LOC==='unidade')r.push(['Domicílios em 1 km',nf(i.DOM_1KM)],['Crianças 0–4 em 1 km',`${nf(i.CRI0_4_1KM)} (2022) · ${nf(i.CRI0_4_1KM_2026)} (proj. 2026)`],['Creche 0–3 em 1 km (est.)',nf(i.CRECHE0_3_1KM)],['Outras unidades de EI em 1 km',nf(i.OUTRAS_EI_1KM)],['Crianças 0–4 por unidade de EI',nf(i.CRI0_4_POR_UN_EI_1KM)],['Crianças 5–14 em 1,5 km',nf(i.CRI5_14_1_5KM)],['Outras escolas de EF em 1,5 km',nf(i.OUTRAS_EF_1_5KM)],['Crianças 5–14 por escola de EF',nf(i.CRI5_14_POR_UN_EF)],['Pressão de demanda',i.PRESSAO_DEMANDA],['Aglomerado subnormal',i.EM_AGSN]);
-  if(i.LOC==='bairro')r.push(['Crianças 0–4 no bairro',nf(i.BAIRRO_P0_4)],['Unidades de EI no bairro',nf(i.BAIRRO_UN_EI)],['A mais de 1 km de EI',nf(i.BAIRRO_CRI0_4_LONGE_EI)],['Ranking de déficit do bairro',i.BAIRRO_RANK_DEFICIT_EI?i.BAIRRO_RANK_DEFICIT_EI+'º':'']);
+  if(i.LOC==='unidade')r.push(['Domicílios em 1 km',nf(i.DOM_1KM)],['Crianças 0–4 em 1 km',`${nf(i.CRI0_4_1KM)} (2022) · ${nf(i.CRI0_4_1KM_2026)} (proj. 2026)`],['Creche 0–3 em 1 km (est.)',nf(i.CRECHE0_3_1KM)],['Outras unidades de Educação Infantil em 1 km',nf(i.OUTRAS_EI_1KM)],['Crianças 0–4 por unidade de Educação Infantil',nf(i.CRI0_4_POR_UN_EI_1KM)],['Crianças 5–14 em 1,5 km',nf(i.CRI5_14_1_5KM)],['Outras escolas de Ensino Fundamental em 1,5 km',nf(i.OUTRAS_EF_1_5KM)],['Crianças 5–14 por escola de Ensino Fundamental',nf(i.CRI5_14_POR_UN_EF)],['Pressão de demanda',i.PRESSAO_DEMANDA],['Aglomerado subnormal',i.EM_AGSN]);
+  if(i.LOC==='bairro')r.push(['Crianças 0–4 no bairro',nf(i.BAIRRO_P0_4)],['Unidades de Educação Infantil no bairro',nf(i.BAIRRO_UN_EI)],['A mais de 1 km de Educação Infantil',nf(i.BAIRRO_CRI0_4_LONGE_EI)],['Ranking de déficit do bairro',i.BAIRRO_RANK_DEFICIT_EI?i.BAIRRO_RANK_DEFICIT_EI+'º':'']);
   pop(`Item ${i.ITEM} · ${CAT[i.CAT].n}`,nome(i),r,(i.OBS?`<p class="bmsg">${esc(i.OBS)}</p>`:'')+(i.LOC==='ddz'?'<p class="bmsg">Escola em tempo integral definida só pela DDZ: o marcador fica num ponto interno da DDZ e não representa um imóvel.</p>':''));
   document.querySelectorAll('.aitem').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i.ITEM))}
 function openItem(n,fromList){const i=I.find(x=>x.ITEM===n);if(!i)return;if(location.hash!=='#sig'){location.hash='#sig'}
@@ -1493,7 +1494,7 @@ const GAPS=[['Alta','Matrícula e capacidade por unidade','Mostra se a unidade e
  ['Alta','Planilha-base original do PME','O resumo recebido tem colunas MORAR MELHOR e BAIRRO vazias e itens sem endereço. Fonte: DEPLAN.','var(--a3)'],
  ['Alta','Localização dos itens 1, 2, 3, 4, 12 e 14','Seis dos 21 itens novos ainda não podem ser mapeados, entre eles Vila Suíça e o terreno da Av. Peixe Cavalo. Fonte: DEPLAN / SEMHAF.','var(--a3)'],
  ['Alta','Terrenos da SEMHAF (itens 8–10)','Polígono, matrícula, área e situação fundiária para avaliar se o terreno comporta a obra. Fonte: SEMHAF / cartório.','var(--a3)'],
- ['Alta','Imóvel da escola em tempo integral de cada DDZ','Hoje os itens 15 a 21 só indicam a DDZ. Fonte: DEPLAN.','var(--a3)'],
+ ['Alta','Imóvel da escola em tempo integral de cada DDZ','Os itens 15 a 20 só indicam a DDZ; o da DDZ Rural (item 21) já é a EM Profª Oscarina Falcão. Fonte: DEPLAN.','var(--a3)'],
  ['Média','Projeção do IBGE para o Amazonas por idade','Substitui o fator provisório do Brasil (0,8958) na projeção 2026. Fonte: IBGE, Projeções Rev. 2024.','var(--a2)'],
  ['Média','Nascidos vivos 2023–2025 por setor (SINASC)','Demanda de creche mais recente que o Censo 2022. Fonte: DATASUS / SEMSA.','var(--a2)'],
  ['Média','Rede estadual, privada e conveniada','Um bairro sem creche municipal pode ser atendido por outra rede. Fonte: Censo Escolar INEP.','var(--a2)'],
@@ -1517,7 +1518,7 @@ const nEI=by(i=>i.ETAPA==='EI').length,nEF=by(i=>i.ETAPA==='EF').length,nAD=by(i
 const pppEF=PPP.filter(i=>i.ETAPA==='EF').length,pppEI=PPP.filter(i=>i.ETAPA==='EI').length;
 const SEM=by(i=>!i.LAT);
 // ---- mapa em SVG (equiretangular local) ----
-const pts=I.filter(i=>i.LAT&&i.LOC!=='ddz');
+const pts=I.filter(i=>i.LAT&&i.LOC!=='ddz'&&!FAR(i));
 let x0=Math.min(...pts.map(i=>i.LON)),x1=Math.max(...pts.map(i=>i.LON)),y0=Math.min(...pts.map(i=>i.LAT)),y1=Math.max(...pts.map(i=>i.LAT));
 const mx=(x1-x0)*.12,my=(y1-y0)*.12;x0-=mx;x1+=mx;y0-=my;y1+=my;
 const kx=Math.cos((y0+y1)/2*Math.PI/180),W=1000,H=Math.round(W*(y1-y0)/((x1-x0)*kx));
@@ -1558,7 +1559,7 @@ S.push({t:'O que o plano propõe',one:1,h:`<div><div class="sk">01 <b>·</b> O q
  <div class="move" style="--c:#5fc27e"><b>${by(i=>i.ITEM<=14).length}</b><h4>Construir e locar</h4><p>Novas unidades: ${EIn.length} de Educação Infantil (creches e CMEI) e ${EFn.length} de Ensino Fundamental, por construção própria, PAC/FNDE ou locação.</p></div>
  <div class="move" style="--c:#43b9d6"><b>${AMP.length}</b><h4>Ampliar creches</h4><p>Módulo de 2 salas em ${AMP.length} creches FNDE já construídas, em estudo de viabilidade geoestatística e de engenharia.</p></div>
  <div class="move" style="--c:#ff6b57"><b>${PPP.length}</b><h4>Substituir por PPP</h4><p>Troca de prédios por Parceria Público-Privada, com aumento de vagas: ${pppEF} escolas de Ensino Fundamental, ${pppEI} CMEIs e ${nAD} prédio administrativo.</p></div>
- <div class="move" style="--c:#c25cff"><b>${TI.length}</b><h4>Tempo integral</h4><p>Uma escola em tempo integral por DDZ, por locação. O imóvel de cada uma ainda não foi definido.</p></div></div></div>`});
+ <div class="move" style="--c:#c25cff"><b>${TI.length}</b><h4>Tempo integral</h4><p>Uma escola em tempo integral por DDZ. A da DDZ Rural já está definida: EM Profª Oscarina Falcão, na BR-174; as outras seis ainda não têm imóvel.</p></div></div></div>`});
 // 3 caminhos
 const DESC={con:'Licitação com recurso próprio, em terrenos indicados pela SEMHAF (itens 5–10 e 14).',pac:'Creche Tipo 2 do PAC, com 5 salas e repasse federal do FNDE (itens 11–13).',loc:'Imóveis alugados para Ensino Fundamental, CMEI e creche; três ainda em planejamento (itens 1–4).',ti:'Uma escola por DDZ, também por locação (itens 15–21).',amp:'Módulo FNDE de 2 salas em creches existentes (itens 22–37).',ppp:'Parceria Público-Privada para substituir prédios (itens 38–56).'};
 S.push({t:'Seis caminhos de execução',one:1,h:`<div><div class="sk">02 <b>·</b> Como cada vaga chega</div><h2>Seis caminhos<br><em>de execução.</em></h2>
@@ -1582,9 +1583,9 @@ S.push({t:'Novas unidades de Educação Infantil',h:`<div><div class="sk">04 <b>
  ${smap({hi:i=>i.ITEM<=14&&i.ETAPA==='EI',label:true,allBai:true,bai:baiEI,baiC:'#8de0be',legend:[['#8de0be','Bairro com unidade nova'],...lgCats(['con','pac','loc'])]})}`});
 // 6 Ensino Fundamental + tempo integral
 S.push({t:'Ensino Fundamental e tempo integral',h:`<div><div class="sk">05 <b>·</b> Construir e locar · Ensino Fundamental</div><h2>${EFn.length} escolas de Ensino Fundamental<br><em>e ${TI.length} em tempo integral.</em></h2>
- <p class="lead">Duas escolas por locação (uma de referência no Lago Azul) e uma por construção em Nova Cidade. As de tempo integral seguem a lógica de uma por DDZ: o marcador indica a divisão distrital, não o imóvel.</p>
+ <p class="lead">Duas escolas por locação (uma de referência no Lago Azul) e uma por construção em Nova Cidade. As de tempo integral seguem a lógica de uma por DDZ. A da DDZ Rural é a EM Profª Oscarina Falcão (BR-174, Ramal do Buriti); nas outras seis, o marcador tracejado indica só a divisão distrital.</p>
  ${il(EFn.concat(TI))}</div>
- ${smap({hi:i=>(i.ITEM<=14&&i.ETAPA==='EF')||i.CAT==='ti',label:true,allBai:true,ddzFill:n=>'rgba(194,92,255,.08)',legend:[['#6f97ff','Ensino Fundamental · locação'],['#5fc27e','Ensino Fundamental · construção'],['#c25cff','Tempo integral (DDZ)']]})}`});
+ ${smap({hi:i=>(i.ITEM<=14&&i.ETAPA==='EF')||i.CAT==='ti',label:true,allBai:true,ddzFill:n=>'rgba(194,92,255,.08)',fitFar:true,legend:[['#6f97ff','Ensino Fundamental · locação'],['#5fc27e','Ensino Fundamental · construção'],['#c25cff','Tempo integral (DDZ)']]})}`});
 // 7 ampliação
 const ampS=top3(AMP,'CRI0_4_POR_UN_EI_1KM');
 S.push({t:'Ampliação de creches FNDE',h:`<div><div class="sk">06 <b>·</b> Ampliar creches</div><h2>${AMP.length} creches,<br><em>${AMP.length*2} salas a mais.</em></h2>
@@ -1649,9 +1650,9 @@ document.getElementById('dFs').onclick=async()=>{const el=document.querySelector
 addEventListener('resize',()=>{tr.scrollLeft=cur*tr.clientWidth});
 upd();
 let mapsOn=false;
-function buildMap(el,o){const {hi=()=>true,dim=true,bai=[],baiC='#ff6b57',allBai=false,ddzFill=null,ddzLab=null,label=false}=o;
+function buildMap(el,o){const {hi=()=>true,dim=true,bai=[],baiC='#ff6b57',allBai=false,ddzFill=null,ddzLab=null,label=false,fitFar=false}=o;
   const m=L.map(el,{zoomControl:false,attributionControl:true,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false,zoomSnap:.1});
-  const bnd=L.latLngBounds([[y0,x0],[y1,x1]]);const fit=()=>{m.invalidateSize();m.fitBounds(bnd,{padding:[6,6]})};fit();
+  const bnd=L.latLngBounds([[y0,x0],[y1,x1]]);if(fitFar)I.filter(FAR).forEach(i=>bnd.extend([i.LAT+.01,i.LON]));const fit=()=>{m.invalidateSize();m.fitBounds(bnd,{padding:[6,6]})};fit();
   m.attributionControl.setPrefix('Leaflet');
   L.tileLayer(IMG,{attribution:'Imagem © Esri, Maxar, Earthstar Geographics',maxZoom:19}).addTo(m);
   L.geoJSON(D.ddz,{interactive:false,style:f=>({color:'#eef3ee',weight:ddzFill?1.6:1.3,opacity:.85,dashArray:'6 5',fill:!!ddzFill,fillColor:ddzFill?ddzFill(f.properties.n):'#000',fillOpacity:ddzFill?.58:0})}).addTo(m);
