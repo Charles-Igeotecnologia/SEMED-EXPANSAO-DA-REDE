@@ -1039,7 +1039,6 @@ tbody tr.go{cursor:pointer}
 .cover .meta{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:28px;font:500 12px var(--f-mono);letter-spacing:.08em;color:var(--text-2);text-transform:uppercase}
 .cover .meta span{border-left:2px solid var(--mint);padding-left:10px}
 .smap{width:100%;aspect-ratio:1.18;background:var(--bg-2);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;position:relative}
-.smap svg{display:block;width:100%;height:100%}
 .smap .lg{position:absolute;left:14px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px 14px;font:500 11px var(--f-mono);color:var(--text-2);background:rgba(7,20,23,.78);padding:7px 10px;border-radius:8px;max-width:calc(100% - 28px)}
 .smap .lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--c)}
 .moves{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:34px}
@@ -1109,6 +1108,7 @@ tbody tr.go{cursor:pointer}
 .defs div{border-left:2px solid var(--line-2);padding-left:12px}
 .defs b{display:block;font:700 14px/1.3 var(--f-display);color:var(--text)}
 .defs span{font-size:13px;color:var(--text-2)}
+.smap .lm{position:absolute;inset:0;background:#0b1a1d}.smap .lg{z-index:500}.smap .leaflet-control-attribution{font-size:9px}
 </style>
 </head>
 <body>
@@ -1145,7 +1145,7 @@ tbody tr.go{cursor:pointer}
 <main id="tab-plano" data-view class="hidden">
 <section class="hero">
   <div id="mapHero" role="img" aria-label="Mapa de Manaus com os itens do portfólio de expansão sobre a densidade de crianças de 0 a 4 anos"></div>
-  <div class="mapui panel"><h4>Fundo do mapa</h4><div class="seg s3" id="hBase"><button type="button" data-b="none" aria-pressed="true">Sem fundo</button><button type="button" data-b="dark" aria-pressed="false">Escuro</button><button type="button" data-b="img" aria-pressed="false">Imagem</button></div><div class="bmsg hidden" id="hmsg"></div></div>
+  <div class="mapui panel"><h4>Fundo do mapa</h4><div class="seg s3" id="hBase"><button type="button" data-b="img" aria-pressed="true">Imagem</button><button type="button" data-b="dark" aria-pressed="false">Escuro</button><button type="button" data-b="none" aria-pressed="false">Sem fundo</button></div><div class="bmsg hidden" id="hmsg"></div></div>
   <div class="hero-copy"><div class="wrap"><div class="inner">
     <div class="eyebrow">Plano Municipal de Educação · SEMED/DEPLAN</div>
     <h1>Onde a rede<br><em style="white-space:nowrap">vai crescer.</em></h1>
@@ -1189,9 +1189,9 @@ tbody tr.go{cursor:pointer}
     <div class="panel"><h4>Camadas</h4><div id="lyrs"></div>
       <div id="densLeg" style="margin-top:6px"><div class="dens" id="densRamp"></div><div class="densl"><span>&lt; 250</span><span>crianças 0–4 por km²</span><span>&gt; 3.000</span></div></div></div>
     <div class="panel" id="base"><h4>Mapa base</h4>
-      <div class="seg s3"><button type="button" data-b="none" aria-pressed="true">Sem fundo</button><button type="button" data-b="dark" aria-pressed="false">Escuro</button><button type="button" data-b="rua" aria-pressed="false">Ruas</button></div>
-      <div class="seg" style="grid-template-columns:1fr 1fr;margin-top:6px"><button type="button" data-b="img" aria-pressed="false">Imagem</button><button type="button" data-b="hib" aria-pressed="false">Híbrido</button></div>
-      <label class="rng">Opacidade da densidade <output id="foV">55%</output><input type="range" id="fo" min="0" max="90" value="55" step="1"></label>
+      <div class="seg s3"><button type="button" data-b="img" aria-pressed="true">Imagem</button><button type="button" data-b="hib" aria-pressed="false">Híbrido</button><button type="button" data-b="rua" aria-pressed="false">Ruas</button></div>
+      <div class="seg" style="grid-template-columns:1fr 1fr;margin-top:6px"><button type="button" data-b="dark" aria-pressed="false">Escuro</button><button type="button" data-b="none" aria-pressed="false">Sem fundo</button></div>
+      <label class="rng">Opacidade da densidade <output id="foV">35%</output><input type="range" id="fo" min="0" max="90" value="35" step="1"></label>
       <div class="bmsg hidden" id="bmsg"></div>
     </div>
     <div class="panel"><h4>Ferramentas</h4>
@@ -1312,7 +1312,7 @@ function route(){let h=location.hash.slice(1);if(!views.includes(h))h='plano';
   document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.tab===h?'page':'false'));
   if(h==='sig'){if(!sigReady){initSig();sigReady=true}setTimeout(()=>ms.invalidateSize(),60)}
   if(h==='plano')setTimeout(()=>{mh.invalidateSize();fitHero()},60);
-  if(h==='apresentacao'&&window.__dk)setTimeout(()=>window.__dk.upd(),60);
+  if(h==='apresentacao'&&window.__dk)setTimeout(()=>{window.__dk.upd();window.__dk.initMaps()},60);
   window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 
@@ -1335,9 +1335,9 @@ const densStyle=o=>f=>({stroke:false,fillColor:DENS[f.properties.c],fillOpacity:
 const mh=L.map('mapHero',{zoomControl:false,scrollWheelZoom:false,preferCanvas:true});
 L.control.zoom({position:'bottomright'}).addTo(mh);
 const cv=L.canvas({padding:.3});
-L.geoJSON(D.setores,{style:densStyle(.75),renderer:cv,interactive:false}).addTo(mh);
+L.geoJSON(D.setores,{style:densStyle(.38),renderer:cv,interactive:false}).addTo(mh);
 L.geoJSON(D.ddz,{style:ddzStyle,interactive:false}).addTo(mh);
-const hb=baseSwitch(mh,document.getElementById('hmsg'));
+const hb=baseSwitch(mh,document.getElementById('hmsg'));hb('img');
 document.getElementById('hBase').onclick=e=>{const b=e.target.closest('button');if(!b)return;hb(b.dataset.b);
   document.querySelectorAll('#hBase button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
 const gh=L.featureGroup().addTo(mh);
@@ -1394,8 +1394,8 @@ function initSig(){
   ms=L.map('mapSig',{zoomControl:true,preferCanvas:false});
   L.control.scale({imperial:false,position:'bottomright'}).addTo(ms);
   const sb=baseSwitch(ms,document.getElementById('bmsg'));
-  document.getElementById('base').onclick=e=>{const b=e.target.closest('button[data-b]');if(!b)return;sb(b.dataset.b);document.querySelectorAll('#base button[data-b]').forEach(x=>x.setAttribute('aria-pressed',x===b))};
-  const cvs=L.canvas({padding:.3});let fo=.55;
+  document.getElementById('base').onclick=e=>{const b=e.target.closest('button[data-b]');if(!b)return;sb(b.dataset.b);document.querySelectorAll('#base button[data-b]').forEach(x=>x.setAttribute('aria-pressed',x===b))};sb('img');
+  const cvs=L.canvas({padding:.3});let fo=.35;
   const LY={};
   LY.dens=L.geoJSON(D.setores,{style:densStyle(fo),renderer:cvs,onEachFeature:(f,l)=>l.on('click',e=>{if(meas)return;pop('Setor censitário · Censo 2022',`${nf(f.properties.p)} crianças de 0 a 4 anos`,[['Densidade',['< 250','250–750','750–1.500','1.500–3.000','> 3.000'][f.properties.c]+' crianças/km²']])})});
   LY.lac=L.geoJSON({type:'FeatureCollection',features:D.bairros.features.filter(f=>f.properties.l>=450&&!f.properties.ei)},{style:{color:'#ff6b57',weight:2,fillColor:'#ff6b57',fillOpacity:.12,dashArray:'5 4'},onEachFeature:(f,l)=>{l.bindTooltip(f.properties.n,{className:'bl',direction:'center'});l.on('click',e=>{if(meas)return;L.DomEvent.stopPropagation(e);bairroPop(f.properties,true)})}});
@@ -1509,8 +1509,9 @@ const BAP={};D.bairros.features.forEach(f=>BAP[f.properties.n]={d:gpath(f.geomet
 const nb=s=>norm(s).replace(/-/g,' ').trim();
 const baiOf=n=>Object.keys(BAP).find(k=>nb(k)===nb(n));
 const txt=(x,y,t,o={})=>`<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" text-anchor="middle" fill="${o.c||'#eef3ee'}" font-size="${o.s||30}" font-weight="${o.w||700}" font-family="${o.f||'IBM Plex Sans'}" paint-order="stroke" stroke="#071417" stroke-width="${o.sw||7}" stroke-linejoin="round">${esc(t)}</text>`;
+const SMS=[];
 function smap({hi=()=>true,dim=true,bai=[],baiC='#ff6b57',allBai=false,ddzFill=null,ddzLab=null,legend=[],label=false,ramp=null}={}){
-  const fx=DDZP.map(z=>`<path d="${z.d}" fill="${ddzFill&&ddzFill(z.n)||'#0f252a'}" stroke="#b8cbca" stroke-opacity=".55" stroke-width="2.4" stroke-dasharray="10 8"/>`).join('');
+  const fx=DDZP.map(z=>`<path d="${z.d}" fill="${ddzFill&&ddzFill(z.n)||'none'}" stroke="#b8cbca" stroke-opacity=".55" stroke-width="2.4" stroke-dasharray="10 8"/>`).join('');
   const ab=allBai?Object.values(BAP).map(b=>`<path d="${b.d}" fill="none" stroke="#e3c393" stroke-opacity=".28" stroke-width="1.3"/>`).join(''):'';
   const bx=bai.map(n=>{const k=baiOf(n);return k?`<path d="${BAP[k].d}" fill="${baiC}" fill-opacity=".26" stroke="${baiC}" stroke-width="3"/>`:''}).join('');
   const bl=bai.map(n=>{const k=baiOf(n);if(!k||!BAP[k].l)return'';const[x,y]=BAP[k].l;return txt(x,y-30,k,{s:28})}).join('');
@@ -1519,7 +1520,7 @@ function smap({hi=()=>true,dim=true,bai=[],baiC='#ff6b57',allBai=false,ddzFill=n
     all.filter(hi).map(i=>{const[x,y]=P(i.LON,i.LAT);if(!inb([x,y]))return'';const d=i.LOC==='ddz';return `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${label?25:15}" fill="${d?'#071417':i.c}" stroke="${d?i.c:'#071417'}" stroke-width="${d?5:3}" ${d?'stroke-dasharray="8 6"':''}/>${label?`<text x="${x.toFixed(1)}" y="${(y+8).toFixed(1)}" text-anchor="middle" font-size="23" font-weight="800" font-family="Archivo" fill="${d?i.c:'#071417'}">${i.ITEM}</text>`:''}</g>`}).join('');
   const dl=ddzLab?DDZP.map(z=>z.l?ddzLab(z.n,z.l):'').join(''):'';
   const lg=(legend.length||ramp)?`<div class="lg">${ramp||''}${legend.map(([c,t])=>`<span><i style="--c:${c}"></i>${esc(t)}</span>`).join('')}</div>`:'';
-  return `<div class="smap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mapa de Manaus">${fx}${ab}${bx}${dots}${bl}${dl}</svg>${lg}</div>`}
+  SMS.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${fx}${ab}${bx}${dots}${bl}${dl}</svg>`);return `<div class="smap"><div class="lm" data-m="${SMS.length-1}" role="img" aria-label="Mapa de Manaus sobre imagem de satélite"></div>${lg}</div>`}
 const lgCats=ks=>ks.map(k=>[CAT[k].c,CAT[k].s]);
 const ET={EI:'Educação Infantil',EF:'Ensino Fundamental',ADM:'Administrativo'};
 const il=(arr,extra,sub)=>`<div class="ilist${arr.length>6?' c2':''}">${arr.map(i=>`<div><span class="num" style="--c:${i.c}">${i.ITEM}</span><span><b>${esc(curto(nome(i)))}</b><br><span>${sub?sub(i):esc(i.BAIRRO_BASE||i.BAIRRO||i.DDZ||'Sem endereço')+' · '+esc(CAT[i.CAT].s)}</span></span><em>${esc(extra?extra(i):'')}</em></div>`).join('')}</div>`;
@@ -1583,9 +1584,9 @@ S.push({t:'Substituição por PPP',h:`<div><div class="sk">07 <b>·</b> Substitu
  ${il(pS.slice(0,4),i=>nf(i.CRI5_14_POR_UN_EF)+' crianças/escola')}</div>
  ${smap({hi:i=>i.CAT==='ppp',label:true,allBai:true,legend:[['#ff6b57','PPP · substituição']]})}`});
 // 9 território — espacializado
-const RAMP=['#1d3a40','#3f4a3c','#7a6a3e','#b8843f','#e3a35a'];
+const RAMP=['#1d3a40','#4a5a40','#8a7440','#c98f42','#f0a850'];
 const dshare=n=>{const r=T.find(r=>r.DDZ===n);return r?r.CRI0_4_LONGE_EI/tL*100:0};
-const dfill=n=>{const s=dshare(n);return RAMP[s>=24?4:s>=12?3:s>=9?2:s>=5?1:0]};
+const dfill=n=>{const s=dshare(n);return RAMP[s>=24?4:s>=12?3:s>=9?2:s>=5?1:0]+'b0'};
 const LOFF={'DDZ RURAL':[0,0],'DDZ LESTE I':[40,30],'DDZ LESTE II':[30,-10],'DDZ CENTRO-SUL':[-20,10]};
 const dlab=(n,[x,y])=>{const r=T.find(r=>r.DDZ===n);if(!r)return'';if(n==='DDZ RURAL'){x=W*.2;y=H*.12}else{const o=LOFF[n]||[0,0];x+=o[0];y+=o[1]}return txt(x,y-10,n.replace('DDZ ',''),{s:44,w:800,f:'Archivo',sw:11})+txt(x,y+32,nf(r.CRI0_4_LONGE_EI)+' · '+r.EI+(r.EI===1?' ação':' ações'),{s:32,w:700,c:'#ffe2b3',sw:10})};
 const rampH=`<span style="display:flex;align-items:center;gap:6px">Déficit <span style="display:inline-flex">${RAMP.map(c=>`<i style="--c:${c};width:16px;height:9px;border-radius:0;margin:0"></i>`).join('')}</span> maior</span>`;
@@ -1636,7 +1637,13 @@ document.addEventListener('keydown',e=>{if(document.getElementById('tab-apresent
 document.getElementById('dFs').onclick=async()=>{const el=document.querySelector('.deck');try{if(document.fullscreenElement)await document.exitFullscreen();else await el.requestFullscreen()}catch(err){}};
 addEventListener('resize',()=>{tr.scrollLeft=cur*tr.clientWidth});
 upd();
-return {upd};
+let mapsOn=false;
+function initMaps(){if(mapsOn)return;mapsOn=true;const bnd=[[y0,x0],[y1,x1]];
+  document.querySelectorAll('.smap .lm').forEach(el=>{const m=L.map(el,{zoomControl:false,attributionControl:true,attributionPrefix:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false,zoomSnap:.1});
+    m.attributionControl.setPrefix('Leaflet');L.tileLayer(IMG,{attribution:'Imagem © Esri, Maxar, Earthstar Geographics',maxZoom:19}).addTo(m);
+    const sv=new DOMParser().parseFromString(SMS[+el.dataset.m],'image/svg+xml').documentElement;L.svgOverlay(sv,bnd,{interactive:false}).addTo(m);
+    m.fitBounds(bnd,{padding:[0,0]});new ResizeObserver(()=>{m.invalidateSize();m.fitBounds(bnd,{padding:[0,0]})}).observe(el)})}
+return {upd,initMaps};
 })();
 
 window.__dk=DK;
