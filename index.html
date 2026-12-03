@@ -1109,6 +1109,12 @@ tbody tr.go{cursor:pointer}
 .defs b{display:block;font:700 14px/1.3 var(--f-display);color:var(--text)}
 .defs span{font-size:13px;color:var(--text-2)}
 .smap .lm{position:absolute;inset:0;background:#0b1a1d}.smap .lg{z-index:500}.smap .leaflet-control-attribution{font-size:9px}
+.mlab{font-family:var(--f-body);color:#fff;text-shadow:0 0 3px #000,0 0 6px #000,0 0 2px #000}
+.leaflet-tooltip.mlab{background:none;border:0;box-shadow:none;padding:0;font:700 11.5px var(--f-body)}.leaflet-tooltip.mlab::before{display:none}
+.mlab.d{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;line-height:1.15;background:rgba(7,20,23,.62);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:4px 8px}
+.mlab.d b{display:block;font:800 13px var(--f-display);letter-spacing:.02em}
+.mlab.d span{display:block;font:600 11px var(--f-mono);color:#ffd59a}
+.mlab.d em{display:block;font:600 11px var(--f-mono);font-style:normal;color:#8de0be}
 </style>
 </head>
 <body>
@@ -1300,7 +1306,7 @@ const CORD=['con','pac','loc','ti','amp','ppp'];
 const DENS=['#1d3a40','#55603f','#9a7a40','#d9913f','#ffa552'];
 const I=D.items;I.forEach(i=>i.c=CAT[i.CAT].c);
 const LOCN={unidade:'Unidade existente (SIGEAM)',bairro:'Aproximada · ponto do bairro',ddz:'Indicativa · DDZ'};
-const nome=i=>i.NOME_BASE||i.NOME;
+const nome=i=>(i.NOME_BASE||i.NOME).replace(/\bEF\b/g,'Ensino Fundamental');
 // afastamento de itens que caem no mesmo ponto (ex.: vários itens no mesmo bairro)
 {const g={};I.filter(i=>i.LAT).forEach(i=>{const k=i.LAT.toFixed(4)+','+i.LON.toFixed(4);(g[k]=g[k]||[]).push(i)});
  Object.values(g).forEach(a=>{if(a.length<2)return;a.forEach((i,j)=>{const t=2*Math.PI*j/a.length;i.LAT+=.0016*Math.sin(t);i.LON+=.0016*Math.cos(t)})})}
@@ -1510,17 +1516,9 @@ const nb=s=>norm(s).replace(/-/g,' ').trim();
 const baiOf=n=>Object.keys(BAP).find(k=>nb(k)===nb(n));
 const txt=(x,y,t,o={})=>`<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" text-anchor="middle" fill="${o.c||'#eef3ee'}" font-size="${o.s||30}" font-weight="${o.w||700}" font-family="${o.f||'IBM Plex Sans'}" paint-order="stroke" stroke="#071417" stroke-width="${o.sw||7}" stroke-linejoin="round">${esc(t)}</text>`;
 const SMS=[];
-function smap({hi=()=>true,dim=true,bai=[],baiC='#ff6b57',allBai=false,ddzFill=null,ddzLab=null,legend=[],label=false,ramp=null}={}){
-  const fx=DDZP.map(z=>`<path d="${z.d}" fill="${ddzFill&&ddzFill(z.n)||'none'}" stroke="#b8cbca" stroke-opacity=".55" stroke-width="2.4" stroke-dasharray="10 8"/>`).join('');
-  const ab=allBai?Object.values(BAP).map(b=>`<path d="${b.d}" fill="none" stroke="#e3c393" stroke-opacity=".28" stroke-width="1.3"/>`).join(''):'';
-  const bx=bai.map(n=>{const k=baiOf(n);return k?`<path d="${BAP[k].d}" fill="${baiC}" fill-opacity=".26" stroke="${baiC}" stroke-width="3"/>`:''}).join('');
-  const bl=bai.map(n=>{const k=baiOf(n);if(!k||!BAP[k].l)return'';const[x,y]=BAP[k].l;return txt(x,y-30,k,{s:28})}).join('');
-  const all=I.filter(i=>i.LAT);
-  const dots=all.filter(i=>!hi(i)).map(i=>{const[x,y]=P(i.LON,i.LAT);return dim?`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="#86a3a3" fill-opacity=".35"/>`:''}).join('')+
-    all.filter(hi).map(i=>{const[x,y]=P(i.LON,i.LAT);if(!inb([x,y]))return'';const d=i.LOC==='ddz';return `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${label?25:15}" fill="${d?'#071417':i.c}" stroke="${d?i.c:'#071417'}" stroke-width="${d?5:3}" ${d?'stroke-dasharray="8 6"':''}/>${label?`<text x="${x.toFixed(1)}" y="${(y+8).toFixed(1)}" text-anchor="middle" font-size="23" font-weight="800" font-family="Archivo" fill="${d?i.c:'#071417'}">${i.ITEM}</text>`:''}</g>`}).join('');
-  const dl=ddzLab?DDZP.map(z=>z.l?ddzLab(z.n,z.l):'').join(''):'';
+function smap(o={}){const {legend=[],ramp=null}=o;SMS.push(o);
   const lg=(legend.length||ramp)?`<div class="lg">${ramp||''}${legend.map(([c,t])=>`<span><i style="--c:${c}"></i>${esc(t)}</span>`).join('')}</div>`:'';
-  SMS.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${fx}${ab}${bx}${dots}${bl}${dl}</svg>`);return `<div class="smap"><div class="lm" data-m="${SMS.length-1}" role="img" aria-label="Mapa de Manaus sobre imagem de satélite"></div>${lg}</div>`}
+  return `<div class="smap"><div class="lm" data-m="${SMS.length-1}" role="img" aria-label="Mapa de Manaus sobre imagem de satélite"></div>${lg}</div>`}
 const lgCats=ks=>ks.map(k=>[CAT[k].c,CAT[k].s]);
 const ET={EI:'Educação Infantil',EF:'Ensino Fundamental',ADM:'Administrativo'};
 const il=(arr,extra,sub)=>`<div class="ilist${arr.length>6?' c2':''}">${arr.map(i=>`<div><span class="num" style="--c:${i.c}">${i.ITEM}</span><span><b>${esc(curto(nome(i)))}</b><br><span>${sub?sub(i):esc(i.BAIRRO_BASE||i.BAIRRO||i.DDZ||'Sem endereço')+' · '+esc(CAT[i.CAT].s)}</span></span><em>${esc(extra?extra(i):'')}</em></div>`).join('')}</div>`;
@@ -1584,11 +1582,10 @@ S.push({t:'Substituição por PPP',h:`<div><div class="sk">07 <b>·</b> Substitu
  ${il(pS.slice(0,4),i=>nf(i.CRI5_14_POR_UN_EF)+' crianças/escola')}</div>
  ${smap({hi:i=>i.CAT==='ppp',label:true,allBai:true,legend:[['#ff6b57','PPP · substituição']]})}`});
 // 9 território — espacializado
-const RAMP=['#1d3a40','#4a5a40','#8a7440','#c98f42','#f0a850'];
+const RAMP=['#2b4a52','#6b7a4a','#b08a3c','#e0902f','#ff7a29'];
 const dshare=n=>{const r=T.find(r=>r.DDZ===n);return r?r.CRI0_4_LONGE_EI/tL*100:0};
-const dfill=n=>{const s=dshare(n);return RAMP[s>=24?4:s>=12?3:s>=9?2:s>=5?1:0]+'b0'};
-const LOFF={'DDZ RURAL':[0,0],'DDZ LESTE I':[40,30],'DDZ LESTE II':[30,-10],'DDZ CENTRO-SUL':[-20,10]};
-const dlab=(n,[x,y])=>{const r=T.find(r=>r.DDZ===n);if(!r)return'';if(n==='DDZ RURAL'){x=W*.2;y=H*.12}else{const o=LOFF[n]||[0,0];x+=o[0];y+=o[1]}return txt(x,y-10,n.replace('DDZ ',''),{s:44,w:800,f:'Archivo',sw:11})+txt(x,y+32,nf(r.CRI0_4_LONGE_EI)+' · '+r.EI+(r.EI===1?' ação':' ações'),{s:32,w:700,c:'#ffe2b3',sw:10})};
+const dfill=n=>{const s=dshare(n);return RAMP[s>=24?4:s>=12?3:s>=9?2:s>=5?1:0]};
+const fr=(fx,fy)=>[y1-fy*(y1-y0),x0+fx*(x1-x0)];const LPOS={'DDZ RURAL':fr(.3,.12),'DDZ LESTE I':fr(.76,.82),'DDZ SUL':fr(.4,.75),'DDZ LESTE II':fr(.88,.55)};
 const rampH=`<span style="display:flex;align-items:center;gap:6px">Déficit <span style="display:inline-flex">${RAMP.map(c=>`<i style="--c:${c};width:16px;height:9px;border-radius:0;margin:0"></i>`).join('')}</span> maior</span>`;
 const sul=T.find(r=>r.DDZ==='DDZ SUL');
 S.push({t:'Plano × território',h:`<div><div class="sk">08 <b>·</b> Plano × território</div><h2>Onde falta creche perto<br><em>e onde o plano atua.</em></h2>
@@ -1598,7 +1595,7 @@ S.push({t:'Plano × território',h:`<div><div class="sk">08 <b>·</b> Plano × t
   <div><b>Déficit de acesso</b><span>Crianças a mais de 1 km, em linha reta, da unidade de Educação Infantil municipal mais próxima (Base de Geotecnologia da SEMED).</span></div>
   <div><b>Ações de Educação Infantil</b><span>Novas creches e CMEI (itens 3–14) e ampliações (itens 22–37) da lista do plano.</span></div></div>
  <p class="lead" style="font-size:14.5px">A DDZ Sul reúne ${pct(sul.CRI0_4_LONGE_EI/tL*100)} do déficit e recebe ${sul.EI} das ${tE} ações; Leste II e Rural não recebem nenhuma.</p></div>
- ${smap({hi:i=>i.ETAPA==='EI'&&(i.CAT==='amp'||i.ITEM<=14),dim:false,ddzFill:dfill,ddzLab:dlab,ramp:rampH,legend:[['#43b9d6','Ampliação'],['#5fc27e','Nova unidade']]})}`});
+ ${smap({hi:i=>i.ETAPA==='EI'&&(i.CAT==='amp'||i.ITEM<=14),dim:false,ddzFill:dfill,ddzLab:true,ramp:rampH,legend:[['#43b9d6','Ampliação'],['#5fc27e','Nova unidade']]})}`});
 // 10 lacunas
 S.push({t:'Lacunas do plano',h:`<div><div class="sk">09 <b>·</b> Lacunas</div><h2>Bairros com déficit<br><em>e nenhuma ação de Educação Infantil.</em></h2>
  <p class="lead">Bairros com pelo menos 450 crianças de 0 a 4 anos a mais de 1 km de uma unidade de Educação Infantil e nenhuma creche, CMEI ou ampliação na lista do plano.</p>
@@ -1638,11 +1635,24 @@ document.getElementById('dFs').onclick=async()=>{const el=document.querySelector
 addEventListener('resize',()=>{tr.scrollLeft=cur*tr.clientWidth});
 upd();
 let mapsOn=false;
-function initMaps(){if(mapsOn)return;mapsOn=true;const bnd=[[y0,x0],[y1,x1]];
-  document.querySelectorAll('.smap .lm').forEach(el=>{const m=L.map(el,{zoomControl:false,attributionControl:true,attributionPrefix:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false,zoomSnap:.1});
-    m.attributionControl.setPrefix('Leaflet');L.tileLayer(IMG,{attribution:'Imagem © Esri, Maxar, Earthstar Geographics',maxZoom:19}).addTo(m);
-    const sv=new DOMParser().parseFromString(SMS[+el.dataset.m],'image/svg+xml').documentElement;L.svgOverlay(sv,bnd,{interactive:false}).addTo(m);
-    m.fitBounds(bnd,{padding:[0,0]});new ResizeObserver(()=>{m.invalidateSize();m.fitBounds(bnd,{padding:[0,0]})}).observe(el)})}
+function buildMap(el,o){const {hi=()=>true,dim=true,bai=[],baiC='#ff6b57',allBai=false,ddzFill=null,ddzLab=null,label=false}=o;
+  const m=L.map(el,{zoomControl:false,attributionControl:true,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false,zoomSnap:.1});
+  const bnd=L.latLngBounds([[y0,x0],[y1,x1]]);const fit=()=>{m.invalidateSize();m.fitBounds(bnd,{padding:[6,6]})};fit();
+  m.attributionControl.setPrefix('Leaflet');
+  L.tileLayer(IMG,{attribution:'Imagem © Esri, Maxar, Earthstar Geographics',maxZoom:19}).addTo(m);
+  L.geoJSON(D.ddz,{interactive:false,style:f=>({color:'#eef3ee',weight:ddzFill?1.6:1.3,opacity:.85,dashArray:'6 5',fill:!!ddzFill,fillColor:ddzFill?ddzFill(f.properties.n):'#000',fillOpacity:ddzFill?.58:0})}).addTo(m);
+  if(allBai)L.geoJSON(D.bairros,{interactive:false,style:{color:'#e3c393',weight:.8,opacity:.55,fill:false}}).addTo(m);
+  const bk=bai.map(n=>baiOf(n)).filter(Boolean);
+  if(bk.length)L.geoJSON({type:'FeatureCollection',features:D.bairros.features.filter(f=>bk.includes(f.properties.n))},{interactive:false,style:{color:baiC,weight:2.6,fillColor:baiC,fillOpacity:.3},onEachFeature:(f,l)=>{const bb=l.getBounds();L.tooltip({permanent:true,direction:'top',className:'mlab b',offset:[0,-2]}).setLatLng([Math.min(bb.getNorth(),y1-(y1-y0)*.05),bb.getCenter().lng]).setContent(esc(f.properties.n)).addTo(m)}}).addTo(m);
+  const all=I.filter(i=>i.LAT);
+  if(dim)all.filter(i=>!hi(i)).forEach(i=>L.circleMarker([i.LAT,i.LON],{radius:3,color:'#071417',weight:1,fillColor:'#cfd8dc',fillOpacity:.75,interactive:false}).addTo(m));
+  all.filter(hi).forEach(i=>{if(label)L.marker([i.LAT,i.LON],{icon:pin(i,true),interactive:false,keyboard:false}).addTo(m);
+    else L.circleMarker([i.LAT,i.LON],{radius:5.5,color:i.LOC==='ddz'?i.c:'#071417',weight:i.LOC==='ddz'?2:1.5,dashArray:i.LOC==='ddz'?'3 2':null,fillColor:i.LOC==='ddz'?'#071417':i.c,fillOpacity:1,interactive:false}).addTo(m)});
+  if(ddzLab)D.ddz.features.forEach(f=>{const n=f.properties.n,r=T.find(r=>r.DDZ===n);if(!r)return;
+    let c=L.geoJSON(f).getBounds().getCenter();const off=LPOS[n];if(off)c=L.latLng(off);
+    L.marker(c,{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="mlab d"><b>${esc(n.replace('DDZ ',''))}</b><span>${nf(r.CRI0_4_LONGE_EI)} a &gt; 1 km</span><em>${r.EI} ${r.EI===1?'ação':'ações'} de EI</em></div>`})}).addTo(m)});
+  new ResizeObserver(fit).observe(el);return m}
+function initMaps(){if(mapsOn)return;mapsOn=true;document.querySelectorAll('.smap .lm').forEach(el=>buildMap(el,SMS[+el.dataset.m]))}
 return {upd,initMaps};
 })();
 
