@@ -1404,7 +1404,7 @@ function heroFilter(k){const [f,t]=HF[k];gh.clearLayers();const sel=I.filter(f);
   document.querySelectorAll('#heroStats button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hf===k));
   const hl=document.getElementById('hList');
   if(k==='all'){hl.classList.add('hidden')}else{hl.innerHTML=`<h4>${esc(t)} <b>${sel.length}</b><button type="button" class="x" aria-label="Fechar lista">×</button></h4><div>${sel.map(i=>`<button type="button" data-hi="${i.ITEM}"><span class="num" style="--c:${i.c}">${i.ITEM}</span><span><b>${esc(curto(nome(i)))}</b><em>${esc(i.BAIRRO_BASE||i.BAIRRO||i.DDZ||'Sem endereço')}</em></span></button>`).join('')}</div>`;hl.classList.remove('hidden');const mu=document.querySelector('.hero .mapui');if(innerWidth>760)hl.style.top=(mu.offsetTop+mu.offsetHeight+10)+'px'}
-  const pts=sel.filter(i=>i.LAT&&!FAR(i)&&!(i.LOC==='ddz'&&k!=='ti')).map(i=>[i.LAT,i.LON]);heroTouched=false;
+  const pts=sel.filter(i=>i.LAT&&(k==='ti'||!FAR(i))&&!(i.LOC==='ddz'&&k!=='ti')).map(i=>[i.LAT,i.LON]);heroTouched=false;
   if(pts.length){const w=mh.getSize().x;mh.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[w>760?w*.48:30,w>760?60:60],paddingBottomRight:[w>760?320:40,40],maxZoom:14})}}
 document.getElementById('heroStats').onclick=e=>{const b=e.target.closest('[data-hf]');if(!b)return;const k=b.dataset.hf;heroFilter(b.getAttribute('aria-pressed')==='true'&&k!=='all'?'all':k)};
 document.getElementById('hList').onclick=e=>{if(e.target.closest('.x')){heroFilter('all');return}const b=e.target.closest('[data-hi]');if(!b)return;const m=HM[+b.dataset.hi];
