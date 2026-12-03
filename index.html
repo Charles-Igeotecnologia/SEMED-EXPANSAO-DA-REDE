@@ -1135,6 +1135,22 @@ tbody tr.go{cursor:pointer}
 .brand b{font-size:15px}
 .hdr .wrap{height:76px}html{scroll-padding-top:84px}
 .sig{height:calc(100vh - 76px)}.deck{height:calc(100vh - 76px)}.hero{height:min(800px,calc(100vh - 76px))}
+.hero .stats button{all:unset;cursor:pointer;padding-right:18px;margin-right:18px;border-right:1px solid var(--line);border-radius:6px;display:block}
+.hero .stats button:last-child{border-right:0;margin-right:0}
+.hero .stats button b{display:block;font:800 28px/1 var(--f-display);font-stretch:90%;letter-spacing:-.02em;white-space:nowrap;transition:color .15s}
+.hero .stats button span{font:500 10.5px/1.4 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom:1px dashed var(--line-2);padding-bottom:2px}
+.hero .stats button:hover b,.hero .stats button[aria-pressed="true"] b{color:var(--mint)}
+.hero .stats button[aria-pressed="true"] span{color:var(--mint);border-bottom:2px solid var(--mint)}
+.hero .stats button:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
+.hlist{position:absolute;z-index:620;right:var(--gutter);top:132px;width:290px;max-height:calc(100% - 170px);overflow:auto;padding:12px}
+.hlist h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:600 13px var(--f-body);color:var(--text);text-transform:none;letter-spacing:0}
+.hlist h4 b{font:500 11px var(--f-mono);color:var(--mint)}.hlist h4 .x{margin-left:auto;background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer;line-height:1}
+.hlist>div{display:flex;flex-direction:column;gap:5px}
+.hlist [data-hi]{all:unset;cursor:pointer;display:grid;grid-template-columns:30px minmax(0,1fr);gap:9px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.hlist [data-hi]:hover{border-color:var(--mint)}.hlist .num{width:28px;height:28px;font-size:12px;border-radius:8px}
+.hlist [data-hi] b{display:block;font:600 12.5px/1.25 var(--f-body);color:var(--text)}.hlist [data-hi] em{font-style:normal;font-size:11.5px;color:var(--muted)}
+.hmsg{margin:0 0 6px;font-size:12px;color:var(--sand)}
+@media(max-width:760px){.hlist{position:relative;right:auto;top:auto;width:auto;max-height:260px;margin:0 var(--gutter) 16px}}
 </style>
 </head>
 <body>
@@ -1172,6 +1188,7 @@ tbody tr.go{cursor:pointer}
 <section class="hero">
   <div id="mapHero" role="img" aria-label="Mapa de Manaus com os itens do portfólio de expansão sobre a densidade de crianças de 0 a 4 anos"></div>
   <div class="mapui panel"><h4>Fundo do mapa</h4><div class="seg s3" id="hBase"><button type="button" data-b="img" aria-pressed="true">Imagem</button><button type="button" data-b="dark" aria-pressed="false">Escuro</button><button type="button" data-b="none" aria-pressed="false">Sem fundo</button></div><div class="bmsg hidden" id="hmsg"></div></div>
+  <div class="hlist panel hidden" id="hList" aria-live="polite"></div>
   <div class="hero-copy"><div class="wrap"><div class="inner">
     <div class="eyebrow">Plano Municipal de Educação · SEMED/DEPLAN</div>
     <h1>Onde a rede<br><em style="white-space:nowrap">vai crescer.</em></h1>
@@ -1370,8 +1387,8 @@ document.getElementById('hBase').onclick=e=>{const b=e.target.closest('button');
   document.querySelectorAll('#hBase button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
 const gh=L.featureGroup().addTo(mh);
 const popHtml=i=>`<div class="k">Item ${i.ITEM} · ${esc(CAT[i.CAT].s)}</div><b>${esc(nome(i))}</b><span>${esc(i.BAIRRO_BASE||i.BAIRRO||'')}${i.DDZ?' · '+esc(i.DDZ):''}<br>${esc(LOCN[i.LOC]||'')}</span><br><button type="button" data-open="${i.ITEM}">Abrir no SIG →</button>`;
-I.filter(i=>i.LAT).forEach(i=>L.marker([i.LAT,i.LON],{icon:pin(i,true),title:'Item '+i.ITEM}).addTo(gh)
-  .bindTooltip(`${i.ITEM} · ${nome(i)}`,{className:'tt',direction:'top',offset:[0,-12]}).bindPopup(popHtml(i),{maxWidth:280}));
+const HM={};I.filter(i=>i.LAT).forEach(i=>{HM[i.ITEM]=L.marker([i.LAT,i.LON],{icon:pin(i,true),title:'Item '+i.ITEM}).addTo(gh)
+  .bindTooltip(`${i.ITEM} · ${nome(i)}`,{className:'tt',direction:'top',offset:[0,-12]}).bindPopup(popHtml(i),{maxWidth:280})});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){openItem(+b.dataset.open)}});
 let heroTouched=false;mh.on('dragstart',()=>heroTouched=true);mh.getContainer().querySelector('.leaflet-control-zoom').addEventListener('click',()=>heroTouched=true);
 const fitHero=()=>{mh.invalidateSize();if(heroTouched)return;const w=mh.getSize().x;const bb=L.latLngBounds(I.filter(i=>i.LAT&&i.LOC!=='ddz'&&!FAR(i)).map(i=>[i.LAT,i.LON]));mh.fitBounds(bb,{paddingTopLeft:[w>760?w*.48:30,w>760?40:60],paddingBottomRight:[40,30],maxZoom:13})};
@@ -1380,8 +1397,18 @@ fitHero();addEventListener('resize',()=>{if(!heroTouched)fitHero()});
 // ---------- números ----------
 const cnt=k=>I.filter(i=>i.CAT===k).length;
 const nov=I.filter(i=>i.ITEM<=21).length;
-document.getElementById('heroStats').innerHTML=[[I.length,'registros'],[nov,'novas unidades'],[cnt('amp'),'ampliações'],[cnt('ppp'),'na PPP'],[cnt('ti'),'tempo integral']]
-  .map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('');
+const HF={all:[i=>true,'Todos os itens do plano'],nov:[i=>i.ITEM<=21,'Novas unidades'],amp:[i=>i.CAT==='amp','Ampliações · creches FNDE'],ppp:[i=>i.CAT==='ppp','Substituições por PPP'],ti:[i=>i.CAT==='ti','Escolas em tempo integral']};
+document.getElementById('heroStats').innerHTML=[['all',I.length,'registros'],['nov',nov,'novas unidades'],['amp',cnt('amp'),'ampliações'],['ppp',cnt('ppp'),'na PPP'],['ti',cnt('ti'),'tempo integral']]
+  .map(([k,n,t])=>`<button type="button" data-hf="${k}" aria-pressed="${k==='all'}"><b>${n}</b><span>${t}</span></button>`).join('');
+function heroFilter(k){const [f,t]=HF[k];gh.clearLayers();const sel=I.filter(f);sel.forEach(i=>{if(HM[i.ITEM])HM[i.ITEM].addTo(gh)});
+  document.querySelectorAll('#heroStats button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hf===k));
+  const hl=document.getElementById('hList');
+  if(k==='all'){hl.classList.add('hidden')}else{hl.innerHTML=`<h4>${esc(t)} <b>${sel.length}</b><button type="button" class="x" aria-label="Fechar lista">×</button></h4><div>${sel.map(i=>`<button type="button" data-hi="${i.ITEM}"><span class="num" style="--c:${i.c}">${i.ITEM}</span><span><b>${esc(curto(nome(i)))}</b><em>${esc(i.BAIRRO_BASE||i.BAIRRO||i.DDZ||'Sem endereço')}</em></span></button>`).join('')}</div>`;hl.classList.remove('hidden');const mu=document.querySelector('.hero .mapui');if(innerWidth>760)hl.style.top=(mu.offsetTop+mu.offsetHeight+10)+'px'}
+  const pts=sel.filter(i=>i.LAT&&!FAR(i)&&!(i.LOC==='ddz'&&k!=='ti')).map(i=>[i.LAT,i.LON]);heroTouched=false;
+  if(pts.length){const w=mh.getSize().x;mh.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[w>760?w*.48:30,w>760?60:60],paddingBottomRight:[w>760?320:40,40],maxZoom:14})}}
+document.getElementById('heroStats').onclick=e=>{const b=e.target.closest('[data-hf]');if(!b)return;const k=b.dataset.hf;heroFilter(b.getAttribute('aria-pressed')==='true'&&k!=='all'?'all':k)};
+document.getElementById('hList').onclick=e=>{if(e.target.closest('.x')){heroFilter('all');return}const b=e.target.closest('[data-hi]');if(!b)return;const m=HM[+b.dataset.hi];
+  if(m){mh.setView(m.getLatLng(),Math.max(mh.getZoom(),14));m.openPopup()}else{const p=document.getElementById('hList');p.querySelector('h4').insertAdjacentHTML('afterend','<p class="hmsg">Item sem endereço na planilha.</p>')}};
 
 // ---------- blocos ----------
 const blocks=[];I.forEach(i=>{let b=blocks.find(x=>x.n===i.BLOCO);if(!b){b={n:i.BLOCO,it:[]};blocks.push(b)}b.it.push(i)});
