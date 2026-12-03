@@ -1115,6 +1115,19 @@ tbody tr.go{cursor:pointer}
 .mlab.d b{display:block;font:800 13px var(--f-display);letter-spacing:.02em}
 .mlab.d span{display:block;font:600 11px var(--f-mono);color:#ffd59a}
 .mlab.d em{display:block;font:600 11px var(--f-mono);font-style:normal;color:#8de0be}
+.mlab.n{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:800 12.5px var(--f-display);letter-spacing:.06em}
+.dzt{width:100%;border-collapse:collapse;margin-top:18px;font-size:13.5px}
+.dzt th{position:static;background:none;padding:6px 8px;font-size:10px}
+.dzt td{padding:5px 8px;color:var(--text-2)}.dzt td:first-child{color:var(--text);font-weight:600;white-space:nowrap}
+.dzt td i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px;opacity:.85}
+.dzt tr.tt td{border-top:1px solid var(--line-2);color:var(--text);font-weight:600}
+.ddzrow h4 .gtag{display:inline-block;margin:6px 0 2px;font:600 11px var(--f-mono);color:var(--c);border:1px solid var(--c);border-radius:999px;padding:2px 8px;letter-spacing:.02em}
+.ddzbars .bar .t{height:18px;background:#132c31}
+.ddzbars .bar b{font-size:14px}.ddzbars .bar .bl{font-size:12.5px;font-weight:600}
+.ddzrow{grid-template-columns:190px minmax(0,1fr)}
+.keyrow span{font-weight:600;color:var(--text)}.keyrow i{width:26px;height:12px}
+.dzt td{padding:3px 8px}.dzt{margin-top:12px}
+.ddzrow h4 .gtag{display:table;margin:6px 0 4px}
 </style>
 </head>
 <body>
@@ -1221,7 +1234,8 @@ tbody tr.go{cursor:pointer}
     <p>Crianças de 0 a 4 anos do Censo 2022 por setor censitário, distribuídas pelos domicílios do CNEFE. <b>Déficit de acesso</b> é o número de crianças que moram a mais de 1 km da unidade de Educação Infantil municipal mais próxima. Mede distância, não vagas.</p></div>
   <div class="facts" id="dFacts" style="margin-top:0;margin-bottom:44px"></div>
   <div class="subhead">Participação de cada DDZ</div>
-  <div class="keyrow"><span style="--c:#8fdcec"><i></i>Crianças de 0 a 4 anos</span><span style="--c:#e3c393"><i></i>Déficit de acesso à EI</span><span style="--c:#8de0be"><i></i>Ações de EI no plano (novas + ampliações)</span></div>
+  <div class="keyrow"><span style="--c:#5aa9ff"><i></i>% das crianças de 0 a 4 anos</span><span style="--c:#ff8a3d"><i></i>% do déficit de acesso à Educação Infantil</span><span style="--c:#2fd38a"><i></i>% das ações de Educação Infantil do plano (novas + ampliações)</span></div>
+  <p class="cnote" style="margin:-10px 0 22px">Quando a barra laranja passa a verde em mais de 5 pontos percentuais, a DDZ concentra mais déficit do que recebe de ações.</p>
   <div class="ddzbars" id="ddzBars"></div>
 </div></section>
 
@@ -1462,9 +1476,12 @@ T.forEach(r=>r.EI=(r.EI_NOVAS||0)+(r.EI_AMPLIACAO||0));
 const tP=tot('P0_4'),tL=tot('CRI0_4_LONGE_EI'),tE=tot('EI');
 const nw=['DDZ NORTE','DDZ OESTE'],nwShare=T.filter(r=>nw.includes(r.DDZ)).reduce((s,r)=>s+r.EI,0)/tE*100;
 const zero=T.filter(r=>!r.EI).map(r=>r.DDZ.replace('DDZ ','')).join(' e ');
-document.getElementById('dFacts').innerHTML=[[nf(tP),'crianças de 0 a 4 anos em Manaus (Censo 2022)'],[nf(tL),'moram a mais de 1 km de uma unidade de EI municipal'],[pct(nwShare,0),'das ações de EI do plano estão nas DDZ Norte e Oeste'],['0','ações de EI nas DDZ '+zero]].map(([b,s])=>`<div><b>${b}</b><span>${esc(s)}</span></div>`).join('');
-document.getElementById('ddzBars').innerHTML=T.slice().sort((a,b)=>b.CRI0_4_LONGE_EI/tL-a.CRI0_4_LONGE_EI/tL).map(r=>{const v=[[r.P0_4/tP*100,'#8fdcec',nf(r.P0_4)+' crianças'],[r.CRI0_4_LONGE_EI/tL*100,'#e3c393',nf(r.CRI0_4_LONGE_EI)+' a > 1 km'],[r.EI/tE*100,'#8de0be',r.EI+' ações de EI']];
-  return `<div class="ddzrow"><h4>${esc(r.DDZ.replace('DDZ ',''))}<small>PPP ${r.PPP_SUBST||0} · EF novas ${r.EF_NOVAS||0} · tempo integral ${r.TEMPO_INTEGRAL||0}</small></h4><div class="bars">${v.map(([p,c,t])=>`<div class="bar"><div class="t"><i style="width:${Math.max(p/45*100,.6)}%;--c:${c}"></i></div><span class="bl">${esc(t)}</span><b>${pct(p)}</b></div>`).join('')}</div></div>`}).join('');
+const C1='#5aa9ff',C2='#ff8a3d',C3='#2fd38a';
+document.getElementById('dFacts').innerHTML=[[nf(tP),'crianças de 0 a 4 anos em Manaus (Censo 2022)',C1],[nf(tL),'moram a mais de 1 km de uma unidade municipal de Educação Infantil',C2],[pct(nwShare,0),'das ações de Educação Infantil do plano estão nas DDZ Norte e Oeste',C3],['0','ações de Educação Infantil nas DDZ '+zero,'#ff6b57']].map(([b,t,c])=>`<div><b style="color:${c}">${b}</b><span>${esc(t)}</span></div>`).join('');
+document.getElementById('ddzBars').innerHTML=T.slice().sort((a,b)=>b.CRI0_4_LONGE_EI-a.CRI0_4_LONGE_EI).map(r=>{const pd=r.CRI0_4_LONGE_EI/tL*100,pa=r.EI/tE*100,g=pd-pa;
+  const v=[[r.P0_4/tP*100,C1,nf(r.P0_4)+' crianças'],[pd,C2,nf(r.CRI0_4_LONGE_EI)+' a > 1 km'],[pa,C3,r.EI+(r.EI===1?' ação no plano':' ações no plano')]];
+  const tag=g>5?['Déficit acima das ações','#ff6b57']:g<-5?['Ações acima do déficit',C3]:['Equilibrado','#b8cbca'];
+  return `<div class="ddzrow"><h4>${esc(r.DDZ.replace('DDZ ',''))}<span class="gtag" style="--c:${tag[1]}">${tag[0]}</span><small>PPP ${r.PPP_SUBST||0} · Ensino Fundamental novas ${r.EF_NOVAS||0} · tempo integral ${r.TEMPO_INTEGRAL||0}</small></h4><div class="bars">${v.map(([p,c,t])=>`<div class="bar"><div class="t"><i style="width:${Math.max(p/45*100,.6)}%;--c:${c}"></i></div><span class="bl" style="color:${c}">${esc(t)}</span><b style="color:${c}">${pct(p)}</b></div>`).join('')}</div></div>`}).join('');
 document.querySelector('#tLac tbody').innerHTML=D.lacunas.map((r,k)=>`<tr${r.ITENS?'':' '}><td class="r">${k+1}</td><td><b>${esc(tc(r.BAIRRO))}</b></td><td>${esc(r.DDZ)}</td><td class="r">${nf(r.CRI0_4)}</td><td class="r">${nf(r.CRI0_4_LONGE_EI)}</td><td class="r">${pct(r.PCT_0_4_LONGE)}</td><td>${r.ACAO_EI_NO_PORTFOLIO==='Sim'?'<span style="color:var(--mint)">Sim · itens '+esc(r.ITENS)+'</span>':'<b style="color:var(--a3)">Não</b>'}</td></tr>`).join('');
 const prT=(id,f,cols)=>{document.querySelector(id+' tbody').innerHTML=I.filter(f).sort((a,b)=>(b[cols[2]]||0)-(a[cols[2]]||0)).map(i=>`<tr class="go" data-open="${i.ITEM}"><td class="r">${i.ITEM}</td><td><b>${esc(curto(nome(i)))}</b><br><span style="font-size:12.5px;color:var(--muted)">${esc(i.BAIRRO_BASE||'')}</span></td><td class="r">${nf(i[cols[0]])}</td><td class="r">${nf(i[cols[1]])}</td><td class="r"><b>${nf(i[cols[2]])}</b></td><td class="pr-${esc(i.PRESSAO_DEMANDA||'')}">${esc(i.PRESSAO_DEMANDA||'')}</td></tr>`).join('')};
 prT('#tAmp',i=>i.CAT==='amp',['CRI0_4_1KM','OUTRAS_EI_1KM','CRI0_4_POR_UN_EI_1KM']);
@@ -1589,12 +1606,9 @@ const fr=(fx,fy)=>[y1-fy*(y1-y0),x0+fx*(x1-x0)];const LPOS={'DDZ RURAL':fr(.3,.1
 const rampH=`<span style="display:flex;align-items:center;gap:6px">Déficit <span style="display:inline-flex">${RAMP.map(c=>`<i style="--c:${c};width:16px;height:9px;border-radius:0;margin:0"></i>`).join('')}</span> maior</span>`;
 const sul=T.find(r=>r.DDZ==='DDZ SUL');
 S.push({t:'Plano × território',h:`<div><div class="sk">08 <b>·</b> Plano × território</div><h2>Onde falta creche perto<br><em>e onde o plano atua.</em></h2>
- <p class="lead">O mapa pinta cada DDZ pelo número de crianças de 0 a 4 anos que moram a mais de 1 km de uma unidade de Educação Infantil, e marca as ações de Educação Infantil do plano.</p>
- <div class="defs">
-  <div><b>Crianças de 0 a 4 anos</b><span>IBGE, Censo 2022: agregados por setor censitário (V01031), distribuídos pelos domicílios do CNEFE.</span></div>
-  <div><b>Déficit de acesso</b><span>Crianças a mais de 1 km, em linha reta, da unidade de Educação Infantil municipal mais próxima (Base de Geotecnologia da SEMED).</span></div>
-  <div><b>Ações de Educação Infantil</b><span>Novas creches e CMEI (itens 3–14) e ampliações (itens 22–37) da lista do plano.</span></div></div>
- <p class="lead" style="font-size:14.5px">A DDZ Sul reúne ${pct(sul.CRI0_4_LONGE_EI/tL*100)} do déficit e recebe ${sul.EI} das ${tE} ações; Leste II e Rural não recebem nenhuma.</p></div>
+ <p class="lead" style="margin-top:12px">Cor da DDZ: crianças de 0 a 4 anos a mais de 1 km de uma unidade de Educação Infantil. Pontos: ações de Educação Infantil do plano.</p>
+ <table class="dzt"><thead><tr><th>DDZ</th><th class="r">Crianças a &gt; 1 km</th><th class="r">% do déficit</th><th class="r">Ações de EI</th></tr></thead><tbody>${T.slice().sort((a,b)=>b.CRI0_4_LONGE_EI-a.CRI0_4_LONGE_EI).map(r=>`<tr><td><i style="background:${dfill(r.DDZ)}"></i>${esc(r.DDZ.replace('DDZ ',''))}</td><td class="r">${nf(r.CRI0_4_LONGE_EI)}</td><td class="r">${pct(r.CRI0_4_LONGE_EI/tL*100)}</td><td class="r"><b style="color:${r.EI?'var(--mint)':'var(--a3)'}">${r.EI}</b></td></tr>`).join('')}<tr class="tt"><td>Manaus</td><td class="r">${nf(tL)}</td><td class="r">100%</td><td class="r">${tE}</td></tr></tbody></table>
+ <p class="src" style="margin-top:12px">Fontes: IBGE, Censo 2022 (V01031 por setor, distribuído pelo CNEFE) · Base de Geotecnologia da SEMED (rede de Educação Infantil, linha reta) · lista do plano (itens 3–14 e 22–37).</p></div>
  ${smap({hi:i=>i.ETAPA==='EI'&&(i.CAT==='amp'||i.ITEM<=14),dim:false,ddzFill:dfill,ddzLab:true,ramp:rampH,legend:[['#43b9d6','Ampliação'],['#5fc27e','Nova unidade']]})}`});
 // 10 lacunas
 S.push({t:'Lacunas do plano',h:`<div><div class="sk">09 <b>·</b> Lacunas</div><h2>Bairros com déficit<br><em>e nenhuma ação de Educação Infantil.</em></h2>
@@ -1650,7 +1664,7 @@ function buildMap(el,o){const {hi=()=>true,dim=true,bai=[],baiC='#ff6b57',allBai
     else L.circleMarker([i.LAT,i.LON],{radius:5.5,color:i.LOC==='ddz'?i.c:'#071417',weight:i.LOC==='ddz'?2:1.5,dashArray:i.LOC==='ddz'?'3 2':null,fillColor:i.LOC==='ddz'?'#071417':i.c,fillOpacity:1,interactive:false}).addTo(m)});
   if(ddzLab)D.ddz.features.forEach(f=>{const n=f.properties.n,r=T.find(r=>r.DDZ===n);if(!r)return;
     let c=L.geoJSON(f).getBounds().getCenter();const off=LPOS[n];if(off)c=L.latLng(off);
-    L.marker(c,{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="mlab d"><b>${esc(n.replace('DDZ ',''))}</b><span>${nf(r.CRI0_4_LONGE_EI)} a &gt; 1 km</span><em>${r.EI} ${r.EI===1?'ação':'ações'} de EI</em></div>`})}).addTo(m)});
+    L.marker(c,{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="mlab n">${esc(n.replace('DDZ ',''))}</div>`})}).addTo(m)});
   new ResizeObserver(fit).observe(el);return m}
 function initMaps(){if(mapsOn)return;mapsOn=true;document.querySelectorAll('.smap .lm').forEach(el=>buildMap(el,SMS[+el.dataset.m]))}
 return {upd,initMaps};
